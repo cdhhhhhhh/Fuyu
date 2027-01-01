@@ -44,6 +44,10 @@ pub fn updater_configured(app: AppHandle) -> bool {
     if crate::dev_lane::lane().is_some() || super::msix::is_packaged() {
         return false;
     }
+    #[cfg(windows)]
+    if std::env::current_exe().is_ok_and(|exe| exe.with_file_name("fuyu-personal.txt").is_file()) {
+        return false;
+    }
     app.config()
         .plugins
         .0
