@@ -2322,6 +2322,7 @@ fn stale_or_closed_background_sessions_settle_to_done_and_long_turns_keep_start_
         context_tokens: None,
         context_percent: None,
         parent_id: None,
+        codex_completed_turn: None,
         failure_reason: None,
     };
     expire_stale_background(&mut stale_bg, now, AGENT_RUNNING_STALE_AFTER_MS);

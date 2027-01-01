@@ -152,6 +152,14 @@ fn reads_last_prompt_reply_and_turn_from_history() {
     let dir = temp_dir("history");
     history_db(&dir);
     let (tail, state) = read_history(&dir.join(HISTORY_DB), "a").unwrap();
+    assert!(tail.codex_completed_turn.is_none());
+    let db = Connection::open(dir.join(HISTORY_DB)).unwrap();
+    for status in ["interrupted", "failed", "completed"] {
+        db.execute("UPDATE thread_turns SET status = ?1 WHERE turn_id = 't2'", [status]).unwrap();
+        let (last, _) = read_history(&dir.join(HISTORY_DB), "a").unwrap();
+        assert_eq!(last.codex_completed_turn.as_deref(), (status == "completed").then_some("t2"));
+    }
+    drop(db);
     assert_eq!(tail.last_message.as_deref(), Some("已经加好了。"));
     assert_eq!(tail.last_prompt.as_deref(), Some("再加一个脚本"));
     assert_eq!(tail.turn_started_at, Some(1_794_506_314_000));

@@ -145,6 +145,7 @@ pub fn summary(session_id: String, state: &Value, mut tail: SessionTail, updated
         closed: false,
         remote_host: None,
         parent_id: None,
+        codex_completed_turn: None,
         context_tokens: tail.context_tokens,
         context_percent: None,
         failure_reason: tail.failure_reason,

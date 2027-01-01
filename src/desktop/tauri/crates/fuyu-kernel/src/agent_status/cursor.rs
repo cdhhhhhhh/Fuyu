@@ -387,6 +387,7 @@ fn read_session(project: &str, file: &Path, meta: &TitleMeta, now: i64, window_m
         context_percent: None,
         remote_host: None,
         parent_id: None,
+        codex_completed_turn: None,
         failure_reason: (state == TurnState::Failed).then_some(parsed.failure_reason).flatten(),
     })
 }

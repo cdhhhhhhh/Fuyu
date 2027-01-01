@@ -24,6 +24,35 @@ fn session_changes_map_to_the_sound_for_them() {
 }
 
 #[test]
+fn codex_completion_is_confirmed_once_per_turn_without_silencing_other_events() {
+    use super::super::super::sessions::parse_codex_tail;
+    let mut before = None;
+    let mut session = session("desktop", "running");
+    session.provider = "codex";
+    let mut observe = |phase, log: &str, expected: &[SoundEvent]| {
+        session.phase = phase;
+        session.codex_completed_turn = parse_codex_tail(log).codex_completed_turn;
+        let batch = std::slice::from_ref(&session);
+        let events: Vec<_> = changes(before.as_ref(), batch, 0).into_iter().map(|(event, _)| event).collect();
+        assert_eq!(events, expected, "{log}");
+        before = Some(Looks::next(before.as_ref(), batch, 0));
+    };
+    let done = r#"{"type":"event_msg","payload":{"type":"task_complete","turn_id":"one"}}"#;
+    observe("running", "", &[]);
+    observe("completed", r#"{"type":"event_msg","payload":{"type":"item_completed"}}"#, &[]);
+    observe("running", "", &[SoundEvent::Ack]);
+    observe("completed", r#"{"type":"event_msg","payload":{"type":"turn_aborted"}}"#, &[]);
+    observe("running", "", &[SoundEvent::Ack]);
+    observe("waiting", "", &[SoundEvent::Approval]);
+    observe("failed", r#"{"type":"event_msg","payload":{"type":"task_complete","turn_id":"bad","error":"failed"}}"#, &[SoundEvent::Error]);
+    observe("running", "", &[SoundEvent::Ack]);
+    observe("completed", done, &[SoundEvent::Complete]);
+    observe("running", "", &[SoundEvent::Ack]);
+    observe("completed", done, &[]);
+    observe("completed", r#"{"type":"event_msg","payload":{"type":"task_complete","turn_id":"two"}}"#, &[SoundEvent::Complete]);
+}
+
+#[test]
 fn a_finished_turn_sounds_by_its_reply_status_marker() {
     let sound = |marker, asks| {
         let mut ended = after("completed", None, marker);

@@ -396,6 +396,7 @@ fn build_cached_item(
         closed: false,
         remote_host: None,
         parent_id: None,
+        codex_completed_turn: None,
         context_tokens, context_percent, failure_reason: None,
     };
     CachedSessionItem {

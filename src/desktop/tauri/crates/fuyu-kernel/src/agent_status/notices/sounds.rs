@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use super::super::{quota_prefs::AgentSoundSettings, sessions::AgentSessionSummary};
+use super::super::{codex, quota_prefs::AgentSoundSettings, sessions::AgentSessionSummary};
 use super::detect::{asks_question, phase_before, reply_ending, session_key, Looks};
 
 pub const IDLE_SOUND_MS: i64 = 5 * 60_000;
@@ -51,6 +51,7 @@ pub fn sound_for(before: Option<&str>, session: &AgentSessionSummary) -> Option<
         return match reply_ending(session) {
             Some("yourTurn") => Some(SoundEvent::Question),
             Some("background") => None,
+            _ if session.provider == codex::PROVIDER && (session.codex_completed_turn.is_none() || session.parent_id.is_some()) => None,
             _ => Some(SoundEvent::Complete),
         };
     }
@@ -74,7 +75,20 @@ pub fn changes<'a>(previous: Option<&Looks>, sessions: &'a [AgentSessionSummary]
         .filter_map(|session| {
             let key = session_key(session);
             let compacts = || (previous.was_compacting(&key) == Some(false) && session.compacting).then_some(SoundEvent::Compact);
-            sound_for(phase_before(previous, session, now), session).or_else(compacts).map(|event| (event, session))
+            let before = phase_before(previous, session, now);
+            let event = sound_for(before, session);
+            if session.provider == codex::PROVIDER && session.phase == "completed" {
+                let fresh = session.codex_completed_turn.as_deref().is_some_and(|turn| {
+                    previous.last_codex_completion(&key) != Some(turn)
+                });
+                if !fresh && event == Some(SoundEvent::Complete) {
+                    return None;
+                }
+                if fresh && before == Some("completed") && sound_for(Some("running"), session) == Some(SoundEvent::Complete) {
+                    return Some((SoundEvent::Complete, session));
+                }
+            }
+            event.or_else(compacts).map(|event| (event, session))
         })
         .collect()
 }

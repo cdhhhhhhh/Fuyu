@@ -383,6 +383,7 @@ fn read_json_session(provider: &'static str, path: &Path, now: i64, window_ms: i
         context_tokens: record["contextTokens"].as_u64(),
         context_percent: None,
         parent_id: None,
+        codex_completed_turn: None,
         failure_reason,
     })
 }

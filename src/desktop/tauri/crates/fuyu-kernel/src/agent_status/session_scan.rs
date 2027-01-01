@@ -406,7 +406,11 @@ impl SessionCache {
                     && (cached.head.first_prompt.is_some() || cached.stamp.0 >= HEAD_BYTES)
             })
             .map(|cached| cached.head.clone());
-        let tail = read_tail(path)?;
+        let tail = if provider == codex::PROVIDER {
+            read_tail_chunk(path, TAIL_BYTES, true)?
+        } else {
+            read_tail(path)?
+        };
         let mut host = None;
         let mut codex_exec = false;
         let (mut parsed, session_id, cwd) = if provider == "codex" {
@@ -416,7 +420,19 @@ impl SessionCache {
             let source = codex_source(&first_line);
             codex_exec = is_codex_exec(originator.as_deref(), source.as_deref());
             host = originator.map(|origin| codex_host(&origin));
-            (parse_codex_tail(&tail), id, cwd)
+            let mut parsed = parse_codex_tail(&tail);
+            if parsed.state == TurnState::Unknown {
+                if let Some(previous) = cached_entry.filter(|entry| {
+                    entry.summary.session_id == id
+                        && metadata.len() >= entry.stamp.0
+                        && matches!(entry.state, TurnState::Working | TurnState::AwaitingUser)
+                }) {
+                    parsed.state = previous.state;
+                    parsed.latest_record_at = parsed.latest_record_at.or(Some(previous.summary.updated_at));
+                    parsed.last_message = parsed.last_message.or_else(|| previous.summary.last_message.clone());
+                }
+            }
+            (parsed, id, cwd)
         } else {
             let parsed = if provider == workbuddy::PROVIDER {
                 workbuddy::parse_tail(&tail)
@@ -576,6 +592,7 @@ fn summary_from(
         model: parsed.model,
         effort: parsed.effort,
         phase: "completed",
+        codex_completed_turn: parsed.codex_completed_turn,
         last_message: parsed.last_message,
         reply_marker: parsed.reply_marker,
         reply_asks: parsed.reply_asks,
@@ -652,6 +669,10 @@ pub fn read_tail(path: &Path) -> Option<String> {
 }
 
 fn read_tail_bytes(path: &Path, max_bytes: u64) -> Option<String> {
+    read_tail_chunk(path, max_bytes, false)
+}
+
+fn read_tail_chunk(path: &Path, max_bytes: u64, allow_incomplete: bool) -> Option<String> {
     let mut file = File::open(path).ok()?;
     let len = file.metadata().ok()?.len();
     let start = len.saturating_sub(max_bytes);
@@ -659,7 +680,9 @@ fn read_tail_bytes(path: &Path, max_bytes: u64) -> Option<String> {
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes).ok()?;
     if start > 0 {
-        let first_newline = bytes.iter().position(|&byte| byte == b'\n')?;
+        let Some(first_newline) = bytes.iter().position(|&byte| byte == b'\n') else {
+            return allow_incomplete.then(String::new);
+        };
         bytes.drain(..=first_newline);
     }
     Some(String::from_utf8_lossy(&bytes).into_owned())

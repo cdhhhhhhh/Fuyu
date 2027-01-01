@@ -100,6 +100,7 @@ fn summary_from(thread: &Thread, tail: SessionTail) -> AgentSessionSummary {
         model: thread.model.clone().or(tail.model),
         effort: thread.effort.clone().or(tail.effort),
         phase: "completed",
+        codex_completed_turn: tail.codex_completed_turn,
         last_message: tail.last_message,
         reply_marker: tail.reply_marker,
         reply_asks: tail.reply_asks,
@@ -262,16 +263,20 @@ pub fn read_history(db: &Path, thread_id: &str) -> rusqlite::Result<(SessionTail
     let mut state = TurnState::Done;
     if ["thread_id", "status", "rollout_ordinal"].iter().all(|name| turns.contains(*name)) {
         let started = if turns.contains("started_at") { "started_at" } else { "NULL" };
-        let turn: Option<(String, Option<i64>)> = conn
+        let turn_id = column(&turns, "turn_id");
+        let turn: Option<(String, Option<i64>, Option<String>)> = conn
             .query_row(
-                &format!("SELECT status, {started} FROM thread_turns WHERE thread_id = ?1 ORDER BY rollout_ordinal DESC LIMIT 1"),
+                &format!("SELECT status, {started}, {turn_id} FROM thread_turns WHERE thread_id = ?1 ORDER BY rollout_ordinal DESC LIMIT 1"),
                 [thread_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .optional()?;
-        if let Some((status, started_at)) = turn {
+        if let Some((status, started_at, id)) = turn {
             state = turn_state(&status);
             tail.turn_started_at = started_at.map(|at| if at < 10_000_000_000 { at * 1000 } else { at });
+            if status == "completed" {
+                tail.codex_completed_turn = id.or_else(|| started_at.map(|at| format!("start:{at}")));
+            }
         }
     }
     Ok((tail, state))

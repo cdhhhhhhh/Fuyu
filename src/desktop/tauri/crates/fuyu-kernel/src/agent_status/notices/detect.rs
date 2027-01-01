@@ -71,6 +71,7 @@ struct Turn {
 #[derive(Debug, Clone)]
 struct Known {
     turn: Turn,
+    codex_completed_turn: Option<String>,
     worked: bool,
     looked_at: i64,
 }
@@ -107,7 +108,9 @@ impl Looks {
                 || before.is_some_and(|known| known.worked)
                 || ended_between_looks(before.map(|known| &known.turn), session, now);
             let turn = Turn { started_at: session.turn_started_at, ended_at: session.updated_at, reply: session.last_message.clone() };
-            known.insert(key, Known { turn, worked, looked_at: now });
+            let codex_completed_turn = session.codex_completed_turn.clone()
+                .or_else(|| before.and_then(|known| known.codex_completed_turn.clone()));
+            known.insert(key, Known { turn, codex_completed_turn, worked, looked_at: now });
         }
         if known.len() > MAX_KNOWN {
             let mut ages: Vec<i64> = known.values().map(|known| known.looked_at).collect();
@@ -124,6 +127,10 @@ impl Looks {
 
     pub fn phase(&self, key: &str) -> Option<&'static str> {
         self.phases.get(key).copied()
+    }
+
+    pub(super) fn last_codex_completion(&self, key: &str) -> Option<&str> {
+        self.known.get(key)?.codex_completed_turn.as_deref()
     }
 
     pub fn was_compacting(&self, key: &str) -> Option<bool> {

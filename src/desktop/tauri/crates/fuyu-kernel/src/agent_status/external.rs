@@ -213,6 +213,7 @@ fn remote_session(report: ExternalAgentStatus) -> Option<AgentSessionSummary> {
         context_tokens: None,
         context_percent: None,
         parent_id: None,
+        codex_completed_turn: None,
         failure_reason: None,
     })
 }

@@ -700,6 +700,7 @@ fn summary(row: &SessionRow, turn: &Turn, updated: i64, state: TurnState) -> Age
         closed: false,
         remote_host: None,
         parent_id: None,
+        codex_completed_turn: None,
         context_tokens: turn.tokens,
         context_percent: None,
         failure_reason: (state == TurnState::Failed).then_some(turn.failure_reason).flatten(),

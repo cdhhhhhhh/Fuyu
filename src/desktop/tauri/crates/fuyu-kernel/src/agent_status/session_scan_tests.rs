@@ -219,6 +219,48 @@ fn codex_tracks_new_turns_and_completion_while_windows_keeps_the_original_mtime(
 }
 
 #[test]
+fn codex_large_outputs_and_partial_writes_keep_the_turn_running_until_its_final_event() {
+    use std::io::Write;
+    use super::super::notices::{detect::Looks, sounds::{changes, SoundEvent}};
+
+    let path = std::env::temp_dir().join(format!("fuyu-codex-large-sound-{}.jsonl", std::process::id()));
+    let mut file = File::create(&path).unwrap();
+    let mut cache = SessionCache::new();
+    let mut previous = None;
+    let mut now = 1_800_000_000_000;
+    let mut observe = |part: &str, expected: &str, expected_sounds: &[SoundEvent]| {
+        file.write_all(part.as_bytes()).unwrap();
+        file.flush().unwrap();
+        now += 1_000;
+        let (mut session, state) = cache.summary("codex", &path, now, None, now).unwrap();
+        settle(&mut session, state, false, &HashMap::new(), now, false, false);
+        assert_eq!(session.phase, expected);
+        let batch = [session];
+        let found: Vec<_> = changes(previous.as_ref(), &batch, now).into_iter().map(|(event, _)| event).collect();
+        assert_eq!(found, expected_sounds);
+        previous = Some(Looks::next(previous.as_ref(), &batch, now));
+    };
+    observe(concat!(
+        "{\"type\":\"session_meta\",\"payload\":{\"id\":\"desktop\",\"originator\":\"Codex Desktop\"}}\n",
+        "{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"outer\"}}\n"
+    ), "running", &[]);
+    for _ in 0..7 {
+        let output = "x".repeat(TAIL_BYTES as usize + 32);
+        observe(&format!(r#"{{"type":"response_item","payload":{{"type":"custom_tool_call_output","output":"{output}"#), "running", &[]);
+        observe("\"}}\n", "running", &[]);
+        observe("{\"type\":\"event_msg\",\"payload\":{\"type\":\"token_count\"}}\n", "running", &[]);
+        observe("{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"phase\":\"commentary\"}}\n", "running", &[]);
+    }
+    observe("{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"root_turn_id\":\"outer\",\"turn_id\":\"child\"}}\n", "running", &[]);
+    observe("{\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"phase\":\"final_answer\"}}\n", "completed", &[]);
+    let end = "{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"root_turn_id\":\"outer\",\"turn_id\":\"outer\"}}\n";
+    observe(end, "completed", &[SoundEvent::Complete]);
+    observe(end, "completed", &[]);
+    drop(file);
+    fs::remove_file(path).unwrap();
+}
+
+#[test]
 fn codex_tool_progress_stays_active_after_the_start_leaves_the_tail() {
     let activity = r#"{"type":"response_item","payload":{"type":"custom_tool_call_output"}}"#;
     let complete = r#"{"type":"event_msg","payload":{"type":"task_complete"}}"#;

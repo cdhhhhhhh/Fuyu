@@ -215,6 +215,7 @@ fn read_session(dir: &Path, updated_at: i64) -> Option<(AgentSessionSummary, Tur
         context_percent: None,
         remote_host: None,
         parent_id: None,
+        codex_completed_turn: None,
         failure_reason: (tail.state == TurnState::Failed).then_some(tail.failure_reason).flatten(),
     };
     Some((summary, tail.state))

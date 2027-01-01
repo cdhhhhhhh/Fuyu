@@ -24,6 +24,8 @@ pub struct AgentSessionSummary {
     pub model: Option<String>,
     pub effort: Option<String>,
     pub phase: &'static str,
+    #[serde(skip)]
+    pub(crate) codex_completed_turn: Option<String>,
     pub last_message: Option<String>,
     pub reply_marker: Option<&'static str>,
     pub reply_asks: bool,
@@ -64,6 +66,7 @@ const USER_BLOCKING_TOOLS: [&str; 2] = ["AskUserQuestion", "ExitPlanMode"];
 pub struct SessionTail {
     pub session_id: Option<String>,
     pub latest_record_at: Option<i64>,
+    pub(crate) codex_completed_turn: Option<String>,
     pub cwd: Option<String>,
     pub title: Option<String>,
     pub custom_title: Option<String>,
@@ -429,6 +432,11 @@ pub fn parse_codex_tail(tail: &str) -> SessionTail {
         if kind != "event_msg" {
             continue;
         }
+        if matches!(payload_kind, "task_started" | "task_complete" | "turn_aborted")
+            && payload["root_turn_id"].as_str().is_some_and(|root| Some(root) != payload["turn_id"].as_str())
+        {
+            continue;
+        }
         if result.context_tokens.is_none() && payload_kind == "token_count" {
             let info = &payload["info"];
             result.context_tokens = info["last_token_usage"]["total_tokens"].as_u64();
@@ -465,7 +473,12 @@ pub fn parse_codex_tail(tail: &str) -> SessionTail {
         if result.state == TurnState::Unknown {
             result.state = match payload_kind {
                 "task_complete" if !payload["error"].is_null() => TurnState::Failed,
-                "task_complete" | "turn_aborted" => TurnState::Done,
+                "task_complete" => {
+                    result.codex_completed_turn = string_field(payload, "turn_id")
+                        .or_else(|| record["timestamp"].as_str().and_then(parse_timestamp_ms).map(|at| format!("at:{at}")));
+                    TurnState::Done
+                }
+                "turn_aborted" => TurnState::Done,
                 "task_started" | "user_message" => TurnState::Working,
                 _ if is_user_item => TurnState::Working,
                 _ => TurnState::Unknown,

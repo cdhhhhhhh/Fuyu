@@ -501,6 +501,7 @@ fn parse_checkpoint(value: &Value, id: &str, at: i64) -> Parsed {
         closed: false,
         remote_host: None,
         parent_id: None,
+        codex_completed_turn: None,
         context_tokens: row(rows, "contextPressure", &[4, 5]).and_then(|pressure| pressure["surfaceTokens"].as_u64()),
         context_percent: None,
         failure_reason: None,

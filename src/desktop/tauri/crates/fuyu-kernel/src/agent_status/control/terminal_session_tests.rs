@@ -34,6 +34,7 @@ fn summary(phase: &'static str, closed: bool, remote_host: Option<&str>) -> Agen
         closed,
         remote_host: remote_host.map(str::to_string),
         parent_id: None,
+        codex_completed_turn: None,
         context_tokens: None,
         context_percent: None,
         failure_reason: None,

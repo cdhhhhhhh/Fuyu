@@ -159,6 +159,7 @@ pub fn summary(
         closed: false,
         remote_host: None,
         parent_id: None,
+        codex_completed_turn: None,
         context_tokens: None,
         context_percent: None,
         failure_reason: tail.failure_reason,

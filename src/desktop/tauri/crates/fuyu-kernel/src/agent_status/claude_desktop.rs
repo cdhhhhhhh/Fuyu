@@ -246,6 +246,7 @@ mod tests {
             context_percent: None,
             remote_host: None,
             parent_id: None,
+            codex_completed_turn: None,
             failure_reason: None,
         };
         let mut session = parse(SAMPLE).unwrap();
