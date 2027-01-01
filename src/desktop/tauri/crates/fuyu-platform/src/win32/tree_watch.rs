@@ -7,6 +7,7 @@ use windows::{
         Storage::FileSystem::{
             FindCloseChangeNotification, FindFirstChangeNotificationW, FindNextChangeNotification,
             FILE_NOTIFY_CHANGE, FILE_NOTIFY_CHANGE_DIR_NAME, FILE_NOTIFY_CHANGE_FILE_NAME, FILE_NOTIFY_CHANGE_LAST_WRITE,
+            FILE_NOTIFY_CHANGE_SIZE,
         },
         System::Threading::{WaitForSingleObject, INFINITE},
     },
@@ -22,7 +23,7 @@ impl TreeWatch {
     }
 
     pub fn with_writes(root: &Path) -> Option<Self> {
-        Self::open(root, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE)
+        Self::open(root, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_DIR_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE)
     }
 
     fn open(root: &Path, filter: FILE_NOTIFY_CHANGE) -> Option<Self> {

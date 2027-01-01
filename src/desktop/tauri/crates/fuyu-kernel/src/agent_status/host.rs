@@ -521,6 +521,8 @@ fn current_interval_ms(now: i64) -> i64 {
 }
 
 fn run_watcher(stop: &AtomicBool) {
+    #[cfg(windows)]
+    let mut codex_watch: Option<(PathBuf, fuyu_platform::platform::tree_watch::TreeWatch)> = None;
     let current_thread = thread::current();
     let _power_wake = power_mode::on_change(move || {
         current_thread.unpark();
@@ -529,6 +531,10 @@ fn run_watcher(stop: &AtomicBool) {
     let mut last_session_check_ms = 0_i64;
     while !stop.load(Ordering::SeqCst) {
         if !env::agent_switched_on() {
+            #[cfg(windows)]
+            {
+                codex_watch = None;
+            }
             status_last = None;
             *SEEN.lock().unwrap_or_else(PoisonError::into_inner) = None;
             thread::park_timeout(IDLE_WATCH_EVERY);
@@ -548,15 +554,39 @@ fn run_watcher(stop: &AtomicBool) {
             }
             let now = snapshot::current_unix_millis();
             let interval_ms = current_interval_ms(now);
+            #[cfg(windows)]
+            let changed = {
+                let root = super::codex_usage::codex_home(&home_dir).join("sessions");
+                if codex_watch.as_ref().is_none_or(|(path, _)| *path != root) {
+                    codex_watch = fuyu_platform::platform::tree_watch::TreeWatch::with_writes(&root)
+                        .map(|watch| (root, watch));
+                }
+                match codex_watch.as_mut().map(|(_, watch)| watch.take_changed()) {
+                    Some(Some(changed)) => changed,
+                    Some(None) => {
+                        codex_watch = None;
+                        true
+                    }
+                    None => false,
+                }
+            };
+            #[cfg(not(windows))]
+            let changed = false;
             let recent_scan = now.saturating_sub(LAST_SCAN_MS.load(Ordering::Relaxed)) < interval_ms;
-            if !recent_scan && now.saturating_sub(last_session_check_ms) >= interval_ms {
+            if changed || (!recent_scan && now.saturating_sub(last_session_check_ms) >= interval_ms) {
                 last_session_check_ms = now;
-                let read = scan_hub::read(&home_dir, &app_dir, &agent_dir, session_window_ms(), interval_ms);
+                let read = if changed {
+                    scan_hub::scan(&home_dir, &app_dir, &agent_dir, session_window_ms())
+                } else {
+                    scan_hub::read(&home_dir, &app_dir, &agent_dir, session_window_ms(), interval_ms)
+                };
                 observe(&answer_from(&read.scanned.raw, &agent_dir));
             }
         }
         if !stop.load(Ordering::SeqCst) {
             let wait = current_interval_ms(snapshot::current_unix_millis());
+            #[cfg(windows)]
+            let wait = if codex_watch.is_some() { wait.min(BUSY_WATCH_MS) } else { wait };
             thread::park_timeout(Duration::from_millis(u64::try_from(wait).unwrap_or(1_000)));
         }
     }
