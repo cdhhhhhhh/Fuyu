@@ -144,6 +144,14 @@ pub fn power_source() -> Option<PowerSource> {
     })
 }
 
+pub fn on_battery() -> bool {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    unsafe { GetSystemPowerStatus(&mut status) }.is_ok()
+        && status.ACLineStatus == 0
+        && (status.BatteryFlag == UNKNOWN || status.BatteryFlag & NO_SYSTEM_BATTERY == 0)
+        && has_real_laptop_battery() != Some(false)
+}
+
 pub fn is_low_power_mode() -> bool {
     let mut status = SYSTEM_POWER_STATUS::default();
     if unsafe { GetSystemPowerStatus(&mut status) }.is_err() {

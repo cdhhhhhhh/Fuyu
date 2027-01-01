@@ -25,6 +25,10 @@ impl AwakeBackend for PlatformBackend {
     }
 }
 
+#[cfg(windows)]
+use fuyu_platform::platform::power::on_battery as platform_on_battery;
+
+#[cfg(not(windows))]
 fn platform_on_battery() -> bool {
     fuyu_platform::platform::power::power_source().is_some_and(|source| !source.plugged_in)
 }
