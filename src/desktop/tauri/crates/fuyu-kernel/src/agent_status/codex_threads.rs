@@ -16,6 +16,23 @@ use super::title::{display_title, prompt_title};
 const STATE_DB: &str = "state_5.sqlite";
 const HISTORY_DB: &str = "thread_history_1.sqlite";
 
+#[cfg(any(windows, test))]
+pub(super) fn open_desktop_thread(codex_home: &Path, id: &str, open: impl FnOnce(&str) -> bool) -> bool {
+    if !super::control::new_session::is_valid_uuid(id) {
+        return false;
+    }
+    let desktop = open_read_only(&codex_home.join(STATE_DB)).and_then(|db| {
+        db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM threads WHERE id = ?1 AND archived = 0
+             AND originator = 'Codex Desktop' AND source = 'vscode'
+             AND COALESCE(thread_source, 'user') = 'user')",
+            [id],
+            |row| row.get::<_, bool>(0),
+        )
+    });
+    matches!(desktop, Ok(true)) && open(&format!("codex://threads/{id}"))
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Thread {
     pub id: String,

@@ -34,6 +34,40 @@ fn state_db(dir: &Path) -> PathBuf {
     path
 }
 
+#[test]
+fn opens_only_the_requested_local_desktop_thread_and_reports_dispatch_failure() {
+    let dir = temp_dir("desktop-link");
+    let id = "01234567-89ab-7abc-8abc-0123456789ab";
+    let other = "01234567-89ab-7abc-8abc-0123456789ac";
+    let unexpected = |_: &str| panic!("unexpected app launch");
+    assert!(!open_desktop_thread(&dir, id, unexpected));
+    let db = Connection::open(state_db(&dir)).unwrap();
+    db.execute("UPDATE threads SET id = ?1 WHERE id = 'a'", [id]).unwrap();
+    let mut sent = Vec::new();
+    assert!(open_desktop_thread(&dir, id, |url| {
+        sent.push(url.to_owned());
+        true
+    }));
+    assert_eq!(sent, ["codex://threads/01234567-89ab-7abc-8abc-0123456789ab"]);
+    assert!(!open_desktop_thread(&dir, id, |_| false));
+    for invalid in [other, "", "01234567", "../folder", &format!("{id}?prompt=hello")] {
+        assert!(!open_desktop_thread(&dir, invalid, unexpected));
+    }
+    for update in [
+        "archived = 1",
+        "archived = 0, originator = 'codex_cli_rs'",
+        "originator = 'Codex Desktop', source = 'exec'",
+        "source = 'vscode', thread_source = 'subagent'",
+        "thread_source = 'user', id = 'malformed'",
+    ] {
+        db.execute(&format!("UPDATE threads SET {update} WHERE id = ?1"), [id]).unwrap();
+        assert!(!open_desktop_thread(&dir, id, unexpected));
+    }
+    assert!(!open_desktop_thread(&dir, "malformed", unexpected));
+    drop(db);
+    fs::remove_dir_all(&dir).ok();
+}
+
 fn history_db(dir: &Path) {
     let conn = Connection::open(dir.join(HISTORY_DB)).unwrap();
     conn.execute_batch(

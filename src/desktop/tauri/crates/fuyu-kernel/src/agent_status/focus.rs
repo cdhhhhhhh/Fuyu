@@ -415,6 +415,16 @@ pub fn focus_session(
     let is_codex = provider == "codex";
     let session_id = session_id.filter(|id| !id.is_empty());
     let mut log = Attempt::new(provider, session_id);
+    #[cfg(windows)]
+    if is_codex {
+        if let (Some(id), Ok(home)) = (session_id, windows_home_dir()) {
+            let codex_home = super::codex_usage::codex_home(&home);
+            if super::codex_threads::open_desktop_thread(&codex_home, id, super::env::open_url) {
+                log.finish(app_dir, "codex thread link sent");
+                return Focused { found: true, exact: true, focused_app: None, missing_extension: None, missing: None };
+            }
+        }
+    }
     let seen = session_id.and_then(|id| session_memory::get(app_dir, id));
     let record = session_id.zip(app_dir).and_then(|(id, dir)| session_records::read(dir, id));
     if record.is_some() {
