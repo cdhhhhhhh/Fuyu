@@ -97,6 +97,13 @@ fn aggregate_report() -> Option<ReportDetails> {
     })
 }
 
+fn remaining_battery_minutes(plugged_in: bool, seconds: u32) -> Option<u32> {
+    if plugged_in || matches!(seconds, 0 | u32::MAX) {
+        return None;
+    }
+    Some(seconds / 60 + u32::from(seconds % 60 >= 30))
+}
+
 pub fn power_source() -> Option<PowerSource> {
     if has_real_laptop_battery() == Some(false) {
         return None;
@@ -122,8 +129,7 @@ pub fn power_source() -> Option<PowerSource> {
     let charging = details
         .and_then(|d| d.charging)
         .unwrap_or(plugged_in && status.BatteryFlag != UNKNOWN && (status.BatteryFlag & CHARGING_FLAG) != 0);
-    let remaining_minutes = (!plugged_in && status.BatteryLifeTime != u32::MAX && status.BatteryLifeTime > 0)
-        .then_some((status.BatteryLifeTime + 30) / 60);
+    let remaining_minutes = remaining_battery_minutes(plugged_in, status.BatteryLifeTime);
     let d = details.unwrap_or_default();
     Some(PowerSource {
         plugged_in,
@@ -289,6 +295,18 @@ fn start_watch_thread() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use windows::core::GUID;
+
+    #[test]
+    fn unknown_battery_time_does_not_break_the_agent_runner() {
+        use super::remaining_battery_minutes;
+        assert_eq!(remaining_battery_minutes(true, u32::MAX), None);
+        assert_eq!(remaining_battery_minutes(false, u32::MAX), None);
+        assert_eq!(remaining_battery_minutes(true, 90), None);
+        assert_eq!(remaining_battery_minutes(false, 0), None);
+        assert_eq!(remaining_battery_minutes(false, 89), Some(1));
+        assert_eq!(remaining_battery_minutes(false, 90), Some(2));
+        assert_eq!(remaining_battery_minutes(false, u32::MAX - 1), Some(71_582_788));
+    }
 
     use super::{displays_awake_from_setting_data, input_after, low_power_from_setting_data, GUID_SESSION_DISPLAY_STATUS, GUID_POWER_SAVING_STATUS};
 
