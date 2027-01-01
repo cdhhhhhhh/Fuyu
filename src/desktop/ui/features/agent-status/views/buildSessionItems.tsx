@@ -10,7 +10,7 @@ import { AgentGitActions } from "../git/AgentGitActions";
 import { shownEffort } from "../effortLabels";
 import type { NestedSessions } from "../sessionChildren";
 import { SessionElapsed } from "../SessionElapsed";
-import { isActivePhase, modelLabel, sessionAge, sessionProject } from "../sessionList";
+import { isActivePhase, modelLabel, sessionAge, sessionDisplayTitle, sessionProject } from "../sessionList";
 import { rememberedPhase, sessionLight, waitingFor } from "../sessionLight";
 import { pillParts } from "../sessionPill";
 import { getAgentPhaseLabel, getAgentProviderLabel } from "../status";
@@ -48,7 +48,7 @@ export function buildSessionItem(session: AgentSessionSummary, ctx: BuildItemCon
   const { t } = ctx;
   const key = sessionKey(session);
   const project = sessionProject(session.cwd);
-  const title = session.title ?? project ?? getAgentProviderLabel(session.provider);
+  const title = sessionDisplayTitle(session, t.agent.sessions.untitledSession);
   const model = modelLabel(session.model, shownEffort(session.provider, session.effort, ctx.effortLabels));
   const active = isActivePhase(rememberedPhase(session));
   const light = sessionLight(session);

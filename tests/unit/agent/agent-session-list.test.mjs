@@ -7,6 +7,7 @@ import {
   sessionAge,
   modelLabel,
   sameAgentSessions,
+  sessionDisplayTitle,
   sessionProject,
 } from "../../../src/desktop/ui/features/agent-status/sessionList.ts";
 import { resolveIslandPage } from "../../../src/desktop/ui/windows/island/features.ts";
@@ -41,12 +42,18 @@ test("a poll with nothing new shown keeps the same list", () => {
   const list = [session()];
   assert.equal(sameAgentSessions(list, [session({ updatedAt: list[0].updatedAt + 5_000 })]), true);
   assert.equal(sameAgentSessions(list, [session({ phase: "completed" })]), false);
+  assert.equal(sameAgentSessions(list, [session({ remoteHost: "gpu-node" })]), false);
+  assert.equal(sameAgentSessions(list, [session({ titleSource: "folder" })]), false);
   assert.equal(sameAgentSessions(list, [session({ lastMessage: "做完了" })]), false);
   assert.equal(sameAgentSessions(list, [session({ updatedAt: list[0].updatedAt + 61_000 })]), false);
   assert.equal(sameAgentSessions(list, []), false);
 });
 
 test("labels for the session rows", () => {
+  assert.equal(sessionDisplayTitle(session({ title: null }), "Untitled"), "Untitled");
+  assert.equal(sessionDisplayTitle(session({ title: "scratch", titleSource: "folder" }), "Untitled"), "Untitled");
+  assert.equal(sessionDisplayTitle(session({ title: "fuyu" }), "Untitled"), "Untitled");
+  assert.equal(sessionDisplayTitle(session({ title: "fuyu", titleSource: "rename" }), "Untitled"), "fuyu");
   assert.equal(sessionProject("E:\\Projects\\fuyu\\"), "fuyu");
   assert.equal(sessionProject("/home/me/repo"), "repo");
   assert.equal(sessionProject(null), null);

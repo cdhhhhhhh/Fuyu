@@ -7,6 +7,7 @@ import {
   SessionActivityStrip,
   SessionCardFx,
   SessionHoverWrap,
+  SessionIdentity,
   SessionModelInline,
   SessionProviderMark,
   SessionStatusSlot,
@@ -91,8 +92,7 @@ function DefaultFocusedSessionsView({
         <SessionStatusSlot item={item} />
         <span className="agent-focused__main">
           <span className="agent-focused__heading">
-            {item.project && item.project !== item.title && <span className="agent-v__proj">{item.project}</span>}
-            {item.session.remoteHost && <span className="agent-v__remote">{item.session.remoteHost}</span>}
+            <SessionIdentity item={item} />
             <span className="agent-v__title">{item.title}</span>
             {showModel && <SessionModelInline item={item} />}
             <span className="agent-v__trailing">
@@ -137,8 +137,7 @@ function DefaultFocusedSessionsView({
         onClick={item.onOpen}
       >
         <SessionStatusSlot item={item} />
-        {item.project && item.project !== item.title && <span className="agent-v__proj agent-v__proj--quiet">{item.project}</span>}
-        {item.session.remoteHost && <span className="agent-v__remote">{item.session.remoteHost}</span>}
+        <SessionIdentity item={item} quiet />
         <span className="agent-v__title">{item.title}</span>
         {item.notFound ? (
           <span className="agent-session__not-found" role="status">{item.notFound}</span>

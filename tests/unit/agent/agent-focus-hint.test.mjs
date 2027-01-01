@@ -36,21 +36,27 @@ test("window-only hint applies to desktop app hosts and hook-only desktop provid
 test("hover card lines append the manual switch note only when exact tab focus is unavailable", () => {
   const inTerminal = sessionHoverLines(
     { ...baseSession, host: { name: "Ghostty", exe: null, kind: "terminal" } },
-    "fuyu · 会话定位",
+    "会话定位",
     zhCN.sessions.hover,
   );
   assert.deepEqual(
     inTerminal.map((line) => line.text),
-    ["fuyu · 会话定位", "目录：/Users/me/fuyu", "在 Ghostty 里运行"],
+    ["Claude Code · 会话定位", "在 Ghostty 里运行"],
   );
 
   const inApp = sessionHoverLines(
     { ...baseSession, host: { name: "Claude", exe: null, kind: "app" } },
-    "fuyu · 会话定位",
+    "会话定位",
     zhCN.sessions.hover,
   );
   assert.deepEqual(
     inApp.map((line) => line.text),
-    ["fuyu · 会话定位", "目录：/Users/me/fuyu", "在 Claude 里运行", zhCN.sessions.hover.windowOnly],
+    ["Claude Code · 会话定位", "在 Claude 里运行", zhCN.sessions.hover.windowOnly],
   );
+});
+
+test("the hover heading names the client and remote machine without exposing folders", () => {
+  const remote = { ...baseSession, provider: "codex", remoteHost: "gpu-node", lastPrompt: "/Users/me/fuyu", host: { name: "Codex", kind: "app", exe: null } };
+  const lines = sessionHoverLines(remote, remote.title, zhCN.sessions.hover);
+  assert.deepEqual(lines.map((line) => line.text), ["Codex · gpu-node · 会话定位"]);
 });

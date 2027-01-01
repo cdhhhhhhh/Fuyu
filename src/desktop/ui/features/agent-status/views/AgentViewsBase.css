@@ -160,9 +160,10 @@
   box-shadow: 0 0 6px color-mix(in srgb, var(--mint-text, var(--color-agent-idle)) 60%, transparent);
 }
 
-.agent-v__proj {
-  flex: none;
-  max-width: 112px;
+.agent-v__client {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(30%, 112px);
   overflow: hidden;
   padding: 1px 6px;
   border-radius: 5px;
@@ -175,14 +176,19 @@
   white-space: nowrap;
 }
 
-.agent-v__proj--quiet {
+.agent-v__client--quiet {
   padding: 0;
   background: transparent;
   color: var(--text-3);
 }
 
 .agent-v__remote {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 32%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 1px 5px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--info-text, var(--color-agent-running)) 14%, transparent);

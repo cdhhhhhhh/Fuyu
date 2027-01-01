@@ -120,6 +120,11 @@ async function menuChecks(view: AgentSessionView) {
 async function runChecks() {
   try {
     await menuChecks("focused");
+    const remoteRow = rowButtons()[2];
+    check(remoteRow.querySelector(".agent-v__client")?.textContent === "Claude Code"
+      && remoteRow.querySelector(".agent-v__remote")?.textContent === "devbox"
+      && remoteRow.querySelector(".agent-v__title")?.textContent === SESSIONS[2].title
+      && !remoteRow.textContent?.includes("fuyu"), "已完成的远程行保留客户端、主机和标题，隐藏工作目录");
 
     await openMenu(rowButtons()[0]);
     await act(async () => menuItem("复制会话 id").click());
@@ -201,8 +206,8 @@ async function runChecks() {
     const shownAfter = performance.now() - hoveredAt;
     check(card && shownAfter >= HOVER_DELAY_MS - 50, `悬停不到一会儿不出卡片（${Math.round(shownAfter)}ms 后出现）`);
     const lines = [...(card?.querySelectorAll(".island-hover-card__line") ?? [])].map((line) => line.textContent);
-    check(lines[0] === `fuyu · ${SESSIONS[0].title}` && lines[1] === "你：给 Agent 页的会话行加上右键菜单和键盘操作" && lines[2] === "目录：E:\\Projects\\fuyu" && lines[3] === "在 Windows Terminal 里运行",
-      "悬停一会儿出卡片：完整标题、最近提问、目录、宿主");
+    check(lines.length === 2 && lines[0] === `Claude Code · ${SESSIONS[0].title}` && lines[1] === "在 Windows Terminal 里运行",
+      "悬停显示客户端、完整标题和宿主，隐藏工作目录和提问原文");
     check(card && getComputedStyle(card).whiteSpace === "normal" && card.getBoundingClientRect().width <= 362, "卡片里长标题换行，不撑出窗口");
     await openMenu(rowButtons()[0]);
     check(await until(() => menu() && !hoverCard()), "打开菜单时悬停卡片收起");
@@ -211,7 +216,7 @@ async function runChecks() {
 
     const remoteAnchor = items()[2].querySelector<HTMLElement>(".agent-session__hover")!;
     await act(async () => { remoteAnchor.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, clientX: 200 })); });
-    check(await until(() => hoverCard()?.textContent?.includes("目录：devbox:/home/tixxin/fuyu")), "远程会话的卡片写主机名和远程路径");
+    check(await until(() => hoverCard()?.textContent === `Claude Code · devbox · ${SESSIONS[2].title}`), "远程卡片仅显示客户端、主机和标题");
     await act(async () => { remoteAnchor.dispatchEvent(new PointerEvent("pointerout", { bubbles: true })); });
 
     await act(async () => {

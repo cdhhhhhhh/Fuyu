@@ -7,7 +7,7 @@ import { isActivePhase } from "./sessionList";
 import { SessionBody } from "./SessionBody";
 import { SessionElapsed } from "./SessionElapsed";
 import { SessionHostLabel } from "./SessionHostLabel";
-import { getAgentPhaseLabel } from "./status";
+import { getAgentPhaseLabel, getAgentProviderLabel } from "./status";
 import { asksUser, sessionKey } from "./unseen";
 import { sessionLight } from "./sessionLight";
 import { SessionLightMark } from "./SessionLightMark";
@@ -20,7 +20,6 @@ import type { AgentCardEffects, AgentHostDisplay } from "./agentSettings";
 export function AgentSessionRow({
   session,
   title,
-  project,
   model,
   notFound,
   archive,
@@ -42,7 +41,6 @@ export function AgentSessionRow({
 }: {
   session: AgentSessionSummary;
   title: string;
-  project: string | null;
   model: string | null;
   notFound: string | null;
   archive: ReactNode;
@@ -64,6 +62,7 @@ export function AgentSessionRow({
 }) {
   const t = useTranslation();
   const mode = session.permissionMode && session.permissionMode !== "default" ? t.agent.sessions.permissionModes[session.permissionMode] : null;
+  const client = getAgentProviderLabel(session.provider);
   const active = isActivePhase(session.phase);
   const cardReply = reveal && !active ? session.lastMessage : null;
   const full = Boolean(cardReply) || (active && Boolean(session.lastMessage || (showActivity && (session.lastPrompt || session.currentTool))));
@@ -102,7 +101,8 @@ export function AgentSessionRow({
       <span className="agent-session__main">
         <span className="agent-session__heading">
           <span className="agent-session__title">
-            {project && project !== title ? <span className="agent-session__project">{project} · </span> : null}
+            {client !== title && <span className="agent-session__project">{client} · </span>}
+            {session.remoteHost && <span className="agent-v__remote">{session.remoteHost}</span>}
             {title}
           </span>
           {(pill.model || pill.effort || pillMode) && (
@@ -141,7 +141,7 @@ export function AgentSessionRow({
       style={depth ? ({ "--child-depth": depth } as CSSProperties) : undefined}
     >
       {hoverCard ? (
-        <AgentSessionHoverCard session={session} title={project && project !== title ? `${project} · ${title}` : title} suppressed={hoverCard.suppressed}>
+        <AgentSessionHoverCard session={session} title={title} suppressed={hoverCard.suppressed}>
           {button}
         </AgentSessionHoverCard>
       ) : button}

@@ -63,7 +63,7 @@ export async function checkGitActions({ root, sessions, check }: Context) {
   const blogGit = git("claudeCode:unpushed");
   const blogBtn = row("claudeCode:unpushed")!.querySelector<HTMLElement>(".agent-session")!.getBoundingClientRect();
   const blogChip = blogGit!.querySelector<HTMLElement>(".agent-git__chip")!.getBoundingClientRect();
-  const blogContentLeft = row("claudeCode:unpushed")!.querySelector<HTMLElement>(".agent-v__proj, .agent-v__title")!.getBoundingClientRect().left;
+  const blogContentLeft = row("claudeCode:unpushed")!.querySelector<HTMLElement>(".agent-v__client, .agent-v__title")!.getBoundingClientRect().left;
   check(
     blogChip.top >= blogBtn.bottom - 1 && Math.abs(blogChip.left - blogContentLeft) <= 4,
     `分层聚焦里 Git 附行不压进已完成行底边且对齐内容左轴（rowBottom=${Math.round(blogBtn.bottom)}, chipTop=${Math.round(blogChip.top)}, contentLeft=${Math.round(blogContentLeft)}, chipLeft=${Math.round(blogChip.left)}）`,

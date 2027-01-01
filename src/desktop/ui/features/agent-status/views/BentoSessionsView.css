@@ -159,10 +159,6 @@
   font-size: 12.5px;
 }
 
-.agent-bento__done-proj {
-  color: var(--text-3);
-}
-
 .agent-sessions__list--bento .agent-session__archive {
   top: 8px;
   right: 8px;

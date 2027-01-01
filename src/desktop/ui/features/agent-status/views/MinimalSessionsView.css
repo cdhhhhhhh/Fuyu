@@ -167,7 +167,7 @@
   flex: none;
 }
 
-.agent-minimal__proj {
+.agent-minimal__line1 .agent-v__client {
   flex: 0 1 auto;
   max-width: 96px;
   overflow: hidden;
@@ -177,13 +177,6 @@
   line-height: 18px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.agent-minimal__sep {
-  flex: none;
-  color: var(--text-3);
-  font-size: 11px;
-  opacity: 0.45;
 }
 
 .agent-minimal__line2 {
@@ -328,7 +321,7 @@
 }
 
 @container agent-panel (max-width: 440px) {
-  .agent-minimal__proj {
+  .agent-minimal__line1 .agent-v__client {
     max-width: 68px;
   }
 

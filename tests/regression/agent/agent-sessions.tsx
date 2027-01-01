@@ -112,7 +112,8 @@ async function runChecks() {
     check(document.querySelector(".agent-sessions")?.getAttribute("data-view") === "focused", "默认使用 A（分层聚焦）布局");
     check(rows().length === 3, "列出全部会话");
     const [first, second, third] = rows();
-    check(first.querySelector(".agent-v__proj")?.textContent === "fuyu" && first.querySelector(".agent-v__title")?.textContent === "设置界面完善思路" && first.querySelector(".agent-provider-icon--claudeCode"), "分层聚焦行将项目标签、标题与来源图标分离");
+    check(first.querySelector(".agent-v__client")?.textContent === "Claude Code" && first.querySelector(".agent-v__title")?.textContent === "设置界面完善思路" && first.querySelector(".agent-provider-icon--claudeCode"), "分层聚焦行保留客户端名称、标题和来源图标");
+    check(!first.textContent?.includes("fuyu") && !second.textContent?.includes("MioPicFlow") && !third.textContent?.includes("TixXinBlog"), "运行、等确认和已完成的会话不显示目录名");
     const modelText = (row: HTMLElement) => [...row.querySelectorAll(".agent-v__model > *")].map((part) => part.textContent).join(" · ");
     check(modelText(first) === "Opus 5.5 · XH · 跳过确认" && first.querySelector(".agent-v__model")?.getAttribute("title") === "Opus 5.5 · Xhigh · 跳过确认", `模型、推理强度、权限整合为行内弱化文本并保留完整悬停提示：${modelText(first)}`);
     check(modelText(second) === "gpt-6-astra · H", "插件只改了 Claude Code 的强度时，Codex 照原样显示");
@@ -125,7 +126,7 @@ async function runChecks() {
     const filterTabs = [...document.querySelectorAll<HTMLButtonElement>(".agent-v__tab")];
     check(filterTabs.length === 4, "顶栏提供全部 / 需处理 / 运行中 / 已完成四个筛选标签");
     await act(async () => { filterTabs[1].click(); });
-    check(rows().length === 1 && rows()[0].textContent?.includes("MioPicFlow"), "点「需处理」只显示等待确认的会话");
+    check(rows().length === 1 && rows()[0].textContent?.includes("恢复 Windows 发布机环境"), "点「需处理」只显示等待确认的会话");
     await act(async () => { filterTabs[3].click(); });
     check(rows().length === 1 && rows()[0].textContent?.includes("Nexus"), "点「已完成」只显示已完成会话");
     await act(async () => { filterTabs[0].click(); });
@@ -227,7 +228,7 @@ async function runChecks() {
     const minimalTabs = [...document.querySelectorAll<HTMLButtonElement>(".agent-minimal__tab")];
     check(minimalTabs.length === 4, "E（极简清单）：顶栏提供极简状态筛选标签");
     await act(async () => { minimalTabs[1].click(); });
-    check(rows().length === 1 && rows()[0].textContent?.includes("MioPicFlow"), "E（极简清单）：点「需处理」只显示等待确认会话");
+    check(rows().length === 1 && rows()[0].textContent?.includes("恢复 Windows 发布机环境"), "E（极简清单）：点「需处理」只显示等待确认会话");
     await act(async () => { minimalTabs[0].click(); });
     check(rows().length === 3, "E（极简清单）：点「全部」恢复全部会话");
 
@@ -273,7 +274,7 @@ async function runChecks() {
     await render("both");
     await act(async () => { rows()[0].click(); await Promise.resolve(); });
     const lastCall = focusCalls[focusCalls.length - 1];
-    check(lastCall?.provider === "claudeCode" && lastCall?.title === "设置界面完善思路", "点击会话按项目和标题查找窗口");
+    check(lastCall?.provider === "claudeCode" && lastCall?.title === "设置界面完善思路" && lastCall?.cwd === SESSIONS[0].cwd && lastCall?.sessionId === "a", "隐藏目录后跳转仍使用原始路径、标题和会话编号");
     const notFound = () => document.querySelector(".agent-session__not-found");
     await act(async () => { rows()[1].click(); });
     check(await until(() => rows()[1].contains(notFound()) && notFound()?.textContent === "没找到对应的窗口"), "找不到窗口时在该行提示");

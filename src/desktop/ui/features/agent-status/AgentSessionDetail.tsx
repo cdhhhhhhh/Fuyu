@@ -5,7 +5,7 @@ import { useIslandBack } from "../../lib/island-back/useIslandBack";
 import { AgentProviderIcon } from "./AgentProviderIcon";
 import { revealAgentSessionFolder, type AgentSessionSummary } from "./api";
 import { shownEffort } from "./effortLabels";
-import { modelLabel, sessionAge, sessionProject } from "./sessionList";
+import { modelLabel, sessionAge, sessionDisplayTitle } from "./sessionList";
 import { sessionLight } from "./sessionLight";
 import { getAgentPhaseLabel, getAgentProviderLabel } from "./status";
 import "./AgentSessionDetail.css";
@@ -36,8 +36,7 @@ export function AgentSessionDetail({
   const [notice, setNotice] = useState<string | null>(null);
   useIslandBack(true, onBack);
 
-  const project = sessionProject(session.cwd);
-  const title = session.title ?? project ?? getAgentProviderLabel(session.provider);
+  const title = sessionDisplayTitle(session, text.untitledSession);
   const model = modelLabel(session.model, shownEffort(session.provider, session.effort, effortLabels));
   const light = sessionLight(session);
   const phaseLabel = getAgentPhaseLabel(session.phase, t);
@@ -80,12 +79,7 @@ export function AgentSessionDetail({
           </span>
           {model && <span className="agent-session-detail__chip agent-session-detail__chip--mono">{model}</span>}
         </div>
-        {cwd && (
-          <div className="agent-session-detail__path" title={cwd}>
-            <FolderOpen size={12} strokeWidth={2} aria-hidden="true" />
-            <span>{cwd}</span>
-          </div>
-        )}
+        {session.remoteHost && <div className="agent-session-detail__path">{session.remoteHost}</div>}
         {feedback && <p className="agent-session-detail__notice" role="status">{feedback}</p>}
         {session.lastPrompt && (
           <div className="agent-session-detail__block">

@@ -8,7 +8,14 @@ import { pruneMapByKeys, touchBoundedMap } from "../../lib/boundedCache.ts";
 
 export { sessionProject };
 
-const SHOWN_FIELDS = ["provider", "sessionId", "cwd", "title", "model", "effort", "phase", "lastMessage", "turnStartedAt", "lastPrompt", "permissionMode", "subagents", "replyMarker", "replyAsks", "backgroundTasks", "compacting", "closed", "contextTokens", "contextPercent"] as const;
+export function sessionDisplayTitle(session: Pick<AgentSessionSummary, "title" | "titleSource" | "cwd">, untitled: string) {
+  const title = session.title?.trim();
+  if (!title || session.titleSource === "folder") return untitled;
+  if (!session.titleSource && title === sessionProject(session.cwd)) return untitled;
+  return title;
+}
+
+const SHOWN_FIELDS = ["provider", "sessionId", "cwd", "title", "titleSource", "remoteHost", "model", "effort", "phase", "lastMessage", "turnStartedAt", "lastPrompt", "permissionMode", "subagents", "replyMarker", "replyAsks", "backgroundTasks", "compacting", "closed", "contextTokens", "contextPercent"] as const;
 
 export function sameAgentSessions(a: AgentSessionSummary[], b: AgentSessionSummary[]) {
   return (

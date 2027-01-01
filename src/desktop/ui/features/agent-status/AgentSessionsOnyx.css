@@ -69,7 +69,7 @@
   color: var(--onyx-state-waiting-fg);
 }
 
-:root[data-skin="onyx"] .agent-v__proj:not(.agent-v__proj--quiet) {
+:root[data-skin="onyx"] .agent-v__client:not(.agent-v__client--quiet) {
   background: var(--onyx-chip);
   border: 1px solid var(--onyx-detail-line);
   border-radius: var(--onyx-radius-chip);

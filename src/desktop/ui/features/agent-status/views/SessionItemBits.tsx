@@ -4,6 +4,7 @@ import type { AgentCardEffects, AgentHostDisplay } from "../agentSettings";
 import { AgentProviderIcon } from "../AgentProviderIcon";
 import { AgentSessionHoverCard } from "../AgentSessionHoverCard";
 import { SessionHostLabel } from "../SessionHostLabel";
+import { getAgentProviderLabel } from "../status";
 import { SessionLightMark } from "../SessionLightMark";
 import { splitToolDetail } from "../toolDetail";
 import type { SessionViewItem } from "./types";
@@ -34,11 +35,22 @@ export function SessionModelInline({ item }: { item: SessionViewItem }) {
   );
 }
 
+export function SessionIdentity({ item, quiet = false }: { item: SessionViewItem; quiet?: boolean }) {
+  const { provider, remoteHost } = item.session;
+  const client = getAgentProviderLabel(provider);
+  return (
+    <>
+      {client !== item.title && <span className={`agent-v__client${quiet ? " agent-v__client--quiet" : ""}`}>{client}</span>}
+      {remoteHost && <span className="agent-v__remote">{remoteHost}</span>}
+    </>
+  );
+}
+
 export function SessionProviderMark({ item, hostDisplay, size = 14 }: { item: SessionViewItem; hostDisplay: AgentHostDisplay; size?: number }) {
   const { session } = item;
   return (
     <>
-      {session.host && (hostDisplay === "name" || hostDisplay === "both") && <SessionHostLabel host={session.host} display="name" />}
+      {session.host && session.host.name !== getAgentProviderLabel(session.provider) && (hostDisplay === "name" || hostDisplay === "both") && <SessionHostLabel host={session.host} display="name" />}
       <span className="agent-session__agent">
         <AgentProviderIcon provider={session.provider} size={size} />
         {session.host && <SessionHostLabel host={session.host} display={hostDisplay} badge />}
@@ -117,9 +129,8 @@ export function SessionActivityStrip({
 }
 
 export function SessionHoverWrap({ item, children }: { item: SessionViewItem; children: ReactNode }) {
-  const fullTitle = item.project && item.project !== item.title ? `${item.project} · ${item.title}` : item.title;
   return (
-    <AgentSessionHoverCard session={item.session} title={fullTitle} suppressed={item.hoverSuppressed}>
+    <AgentSessionHoverCard session={item.session} title={item.title} suppressed={item.hoverSuppressed}>
       {children}
     </AgentSessionHoverCard>
   );

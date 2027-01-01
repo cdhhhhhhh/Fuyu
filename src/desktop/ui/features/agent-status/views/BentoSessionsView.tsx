@@ -6,6 +6,7 @@ import {
   SessionActivityStrip,
   SessionCardFx,
   SessionHoverWrap,
+  SessionIdentity,
   SessionModelInline,
   SessionProviderMark,
   SessionStatusSlot,
@@ -50,8 +51,7 @@ export function BentoSessionsView({
         <span className="agent-bento__spot-mid">
           <span className="agent-bento__spot-top">
             <span className="agent-bento__spot-tag">{item.phaseLabel}</span>
-            {item.project && item.project !== item.title && <span className="agent-v__proj">{item.project}</span>}
-            {item.session.remoteHost && <span className="agent-v__remote">{item.session.remoteHost}</span>}
+            <SessionIdentity item={item} />
             <span className="agent-v__title">{item.title}</span>
           </span>
           {item.notFound ? (
@@ -88,8 +88,7 @@ export function BentoSessionsView({
         <SessionCardFx effects={cardEffects} orbit={item.orbit} />
         <span className="agent-bento__card-head">
           <SessionStatusSlot item={item} />
-          {item.project && item.project !== item.title && <span className="agent-v__proj">{item.project}</span>}
-          {item.session.remoteHost && <span className="agent-v__remote">{item.session.remoteHost}</span>}
+          <SessionIdentity item={item} />
           <span className={`agent-bento__phase agent-bento__phase--${item.light}`}>{item.phaseLabel}</span>
           <span className="agent-bento__spacer" />
           <SessionProviderMark item={item} hostDisplay={hostDisplay} size={13} />
@@ -127,10 +126,8 @@ export function BentoSessionsView({
         onClick={item.onOpen}
       >
         <SessionStatusSlot item={item} />
-        <span className="agent-v__title agent-bento__done-title">
-          {item.project && item.project !== item.title && <span className="agent-bento__done-proj">{item.project} · </span>}
-          {item.title}
-        </span>
+        <SessionIdentity item={item} quiet />
+        <span className="agent-v__title agent-bento__done-title">{item.title}</span>
         <span className="agent-v__trailing">
           <SessionProviderMark item={item} hostDisplay={hostDisplay} size={13} />
           <span className="agent-session__time">{item.showAge && <span className="agent-session__age">{item.age}</span>}</span>

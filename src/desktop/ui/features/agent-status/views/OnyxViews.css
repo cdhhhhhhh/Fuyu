@@ -58,7 +58,7 @@
 }
 
 :root[data-skin="onyx"] .agent-minimal__group,
-:root[data-skin="onyx"] .agent-minimal__proj,
+:root[data-skin="onyx"] .agent-minimal__line1 .agent-v__client,
 :root[data-skin="onyx"] .agent-split__section,
 :root[data-skin="onyx"] .agent-split__sub,
 :root[data-skin="onyx"] .agent-split__age,
@@ -70,7 +70,6 @@
 :root[data-skin="onyx"] .agent-split__sub-tool,
 :root[data-skin="onyx"] .agent-sessions__list--bento .agent-focused__section,
 :root[data-skin="onyx"] .agent-bento__foot,
-:root[data-skin="onyx"] .agent-bento__done-proj,
 :root[data-skin="onyx"] .agent-projects__stat {
   color: var(--onyx-text-3);
 }

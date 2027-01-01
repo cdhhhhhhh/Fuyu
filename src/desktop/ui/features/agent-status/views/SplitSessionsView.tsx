@@ -8,7 +8,7 @@ import { AgentProviderIcon } from "../AgentProviderIcon";
 import { listedSubagents } from "../AgentSubagents";
 import { getAgentProviderLabel } from "../status";
 import { onyxCardState } from "./onyxSessionState";
-import { effectClasses, SessionProviderMark, SessionStatusSlot } from "./SessionItemBits";
+import { effectClasses, SessionIdentity, SessionProviderMark, SessionStatusSlot } from "./SessionItemBits";
 import type { SessionViewItem, SessionViewProps } from "./types";
 import "./SplitSessionsView.css";
 import "./OnyxViews.css";
@@ -65,8 +65,7 @@ export function SplitSessionsView({
           <span className="agent-split__mid">
             <span className="agent-v__title">{item.title}</span>
             <span className="agent-split__sub">
-              {item.project && item.project !== item.title && <span>{item.project}</span>}
-              {item.project && item.project !== item.title && <span>·</span>}
+              <SessionIdentity item={item} quiet />
               <span className={`agent-split__phase agent-split__phase--${item.light}`}>{item.phaseLabel}</span>
             </span>
           </span>
@@ -81,9 +80,7 @@ export function SplitSessionsView({
   };
 
   const subs = selected ? listedSubagents(selected.session) : [];
-  const cwdText = selected?.session.cwd
-    ? selected.session.remoteHost ? `${selected.session.remoteHost}:${selected.session.cwd}` : selected.session.cwd
-    : null;
+  const remote = selected?.session.remoteHost;
 
   return (
     <div className={`agent-view agent-view--split${narrowDetail ? " agent-view--split-detail" : ""}`}>
@@ -121,12 +118,7 @@ export function SplitSessionsView({
             <span>{viewText.backToList}</span>
           </button>
           <div className="agent-split__d-top">
-            {cwdText ? (
-              <span className="agent-split__crumb" title={cwdText}>
-                <FolderOpen size={12} aria-hidden="true" />
-                <span>{cwdText}</span>
-              </span>
-            ) : <span />}
+            {remote ? <span className="agent-v__remote">{remote}</span> : <span />}
             <span
               data-onyx-state={onyx ? onyxCardState(selected.session, selected.light) : undefined}
               className={`agent-split__badge agent-split__badge--${selected.light}`}
@@ -139,7 +131,7 @@ export function SplitSessionsView({
             <span className="agent-split__chip">
               <AgentProviderIcon provider={selected.session.provider} size={13} />
               <span>{getAgentProviderLabel(selected.session.provider)}</span>
-              {selected.session.host && <span className="agent-split__chip-dim">· {selected.session.host.name}</span>}
+              {selected.session.host && selected.session.host.name !== getAgentProviderLabel(selected.session.provider) && <span className="agent-split__chip-dim">· {selected.session.host.name}</span>}
             </span>
             {showModel && selected.model && <span className="agent-split__chip agent-split__chip--mono">{selected.model}</span>}
             {selected.pillMode && <span className={`agent-split__chip agent-v__model-mode--${selected.session.permissionMode}`}>{selected.pillMode}</span>}

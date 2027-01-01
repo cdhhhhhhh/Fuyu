@@ -2,7 +2,7 @@ import { Fragment, useState, type CSSProperties } from "react";
 import { ArrowUpRight, Check, MessageSquareText, Terminal } from "lucide-react";
 import { useTranslation } from "../../../i18n";
 import { isTestSession } from "../testNotice";
-import { effectClasses, SessionHoverWrap, SessionProviderMark, SessionStatusSlot } from "./SessionItemBits";
+import { effectClasses, SessionHoverWrap, SessionIdentity, SessionProviderMark, SessionStatusSlot } from "./SessionItemBits";
 import {
   onyxCardActionText,
   onyxCardProgress,
@@ -119,7 +119,7 @@ export function OnyxFocusedSessionsView({
           </span>
           <span className="onyx-card__left">
             <span className="onyx-card__title-row">
-              {item.session.remoteHost && <span className="agent-v__remote">{item.session.remoteHost}</span>}
+              <SessionIdentity item={item} quiet />
               <span className="agent-v__title onyx-card__title">{item.title}</span>
             </span>
             <span className="onyx-card__activity">

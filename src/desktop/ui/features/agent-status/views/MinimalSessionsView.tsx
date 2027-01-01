@@ -8,6 +8,7 @@ import {
   SessionActivityStrip,
   SessionCardFx,
   SessionHoverWrap,
+  SessionIdentity,
   SessionModelInline,
   SessionProviderMark,
   SessionStatusSlot,
@@ -82,8 +83,7 @@ export function MinimalSessionsView({
 
   const filtered = items.filter((item) => matchesFilter(item, filter));
 
-  const renderRow = (item: SessionViewItem, hideProject: boolean) => {
-    const showProject = !hideProject && Boolean(item.project && item.project !== item.title);
+  const renderRow = (item: SessionViewItem) => {
     const hasActivity = Boolean(
       (showActivity && (item.session.currentTool || item.session.lastPrompt))
       || item.session.lastMessage
@@ -101,13 +101,7 @@ export function MinimalSessionsView({
         <SessionStatusSlot item={item} />
         <span className="agent-minimal__body">
           <span className="agent-minimal__line1">
-            {showProject && (
-              <>
-                <span className="agent-minimal__proj" title={item.project!}>{item.project}</span>
-                <span className="agent-minimal__sep" aria-hidden="true">/</span>
-              </>
-            )}
-            {item.session.remoteHost && <span className="agent-v__remote">{item.session.remoteHost}</span>}
+            <SessionIdentity item={item} quiet />
             <span className="agent-v__title">{item.title}</span>
             {showModel && (item.active || item.urgent) && <SessionModelInline item={item} />}
             <span className="agent-v__trailing">
@@ -171,13 +165,13 @@ export function MinimalSessionsView({
             <li key={`section:${section}`} data-session-key={`section:${section}`} className="agent-minimal__group">
               <span>{viewText.statusSections[section](rootCount(buckets[section]))}</span>
             </li>,
-            ...buckets[section].map((item) => renderRow(item, false)),
+            ...buckets[section].map(renderRow),
           ])}
           {buckets.done.length > 0 && [
             <li key="section:done" data-session-key="section:done" className="agent-minimal__group">
               <span>{viewText.recentDone(rootCount(buckets.done))}</span>
             </li>,
-            ...buckets.done.map((item) => renderRow(item, false)),
+            ...buckets.done.map(renderRow),
           ]}
         </>
       );
@@ -188,18 +182,17 @@ export function MinimalSessionsView({
       return groups.flatMap((group) => {
         const visible = group.items.filter((item) => matchesFilter(item, filter));
         if (visible.length === 0) return [];
-        const hideProject = Boolean(group.heading && group.project);
         const heading = group.heading ? (
           <li key={`group:${group.key}`} data-session-key={`group:${group.key}`} className="agent-minimal__group">
             <span>{groupHeadingLabel(group, isProjectGroup, text)}</span>
             <span className="agent-minimal__group-count">{rootCount(visible)}</span>
           </li>
         ) : null;
-        return [...(heading ? [heading] : []), ...visible.map((item) => renderRow(item, hideProject))];
+        return [...(heading ? [heading] : []), ...visible.map(renderRow)];
       });
     }
 
-    return filtered.map((item) => renderRow(item, false));
+    return filtered.map(renderRow);
   };
 
   return (

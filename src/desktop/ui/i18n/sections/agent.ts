@@ -59,6 +59,7 @@ export type AgentText = {
     remoteOnly: (host: string) => string;
     thisComputer: string;
     noProject: string;
+    untitledSession: string;
     noneWaiting: string;
     arrange: {
       label: string;
@@ -433,6 +434,7 @@ export const zhCN: AgentText = {
     remoteOnly: (host) => `没找到连着 ${host} 的终端或编辑器窗口`,
     thisComputer: "本机",
     noProject: "未知项目",
+    untitledSession: "未命名会话",
     noneWaiting: "没有等你的 Agent 会话",
     arrange: {
       label: "排列与布局",
@@ -825,6 +827,7 @@ export const en: AgentText = {
     remoteOnly: (host) => `No terminal or editor window connected to ${host}`,
     thisComputer: "This computer",
     noProject: "No project",
+    untitledSession: "Untitled session",
     noneWaiting: "No agent session is waiting on you",
     arrange: {
       label: "Layout and arrange",

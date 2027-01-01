@@ -2,7 +2,7 @@ import { useContext } from "react";
 import { useTranslation } from "../../i18n";
 import { AgentProviderIcon } from "./AgentProviderIcon";
 import type { AgentSessionSummary } from "./api";
-import { formatTokens, isActivePhase, sessionAge, sessionProject } from "./sessionList";
+import { formatTokens, isActivePhase, sessionAge, sessionDisplayTitle } from "./sessionList";
 import { SessionElapsed } from "./SessionElapsed";
 import { SessionHostLabel } from "./SessionHostLabel";
 import { sessionLight, type SessionLight } from "./sessionLight";
@@ -47,8 +47,8 @@ export function AgentSessionCard({
 }) {
   const t = useTranslation();
   const text = t.agent.sessions;
-  const project = sessionProject(session.cwd);
-  const title = session.title ?? project ?? getAgentProviderLabel(session.provider);
+  const title = sessionDisplayTitle(session, text.untitledSession);
+  const client = getAgentProviderLabel(session.provider);
   const active = isActivePhase(session.phase);
   const light = sessionLight(session);
   const mode = active && session.permissionMode && session.permissionMode !== "default" ? text.permissionModes[session.permissionMode] : null;
@@ -100,7 +100,8 @@ export function AgentSessionCard({
       <span className="agent-card__heading">
         {jelly ?? (compact && <span className="agent-card__bar" aria-hidden="true" />)}
         <span className="agent-card__title">
-          {project && project !== title ? <span>{project} · </span> : null}
+          {client !== title && <span>{client} · </span>}
+          {session.remoteHost && <span>{session.remoteHost} · </span>}
           {title}
         </span>
         {notFound ? (
