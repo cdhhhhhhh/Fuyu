@@ -63,6 +63,7 @@ const USER_BLOCKING_TOOLS: [&str; 2] = ["AskUserQuestion", "ExitPlanMode"];
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SessionTail {
     pub session_id: Option<String>,
+    pub latest_record_at: Option<i64>,
     pub cwd: Option<String>,
     pub title: Option<String>,
     pub custom_title: Option<String>,
@@ -365,6 +366,7 @@ pub fn claude_model_label(model: &str) -> String {
 
 pub fn parse_codex_tail(tail: &str) -> SessionTail {
     let mut result = SessionTail::default();
+    let mut has_progress = false;
     for record in tail
         .lines()
         .rev()
@@ -373,6 +375,9 @@ pub fn parse_codex_tail(tail: &str) -> SessionTail {
         let payload = &record["payload"];
         let kind = record["type"].as_str().unwrap_or_default();
         let payload_kind = payload["type"].as_str().unwrap_or_default();
+        if result.latest_record_at.is_none() {
+            result.latest_record_at = record["timestamp"].as_str().and_then(parse_timestamp_ms);
+        }
         if kind == "turn_context" {
             if result.model.is_none() {
                 result.model = string_field(payload, "model");
@@ -388,6 +393,8 @@ pub fn parse_codex_tail(tail: &str) -> SessionTail {
             }
         }
         if kind == "response_item" {
+            has_progress |= matches!(payload_kind, "function_call" | "function_call_output" | "custom_tool_call" | "custom_tool_call_output")
+                || (payload_kind == "message" && payload["role"] == "assistant" && payload["phase"] == "commentary");
             if result.current_tool.is_none() && result.last_prompt.is_none() {
                 result.current_tool = codex_tool_call(payload);
             }
@@ -467,6 +474,9 @@ pub fn parse_codex_tail(tail: &str) -> SessionTail {
                 result.failure_reason = classify_error_value(&payload["error"], payload["last_agent_message"].as_str());
             }
         }
+    }
+    if result.state == TurnState::Unknown && has_progress {
+        result.state = TurnState::Working;
     }
     result.settle()
 }

@@ -187,6 +187,59 @@ fn a_file_settled_before_it_was_read_is_reused_without_a_stat() {
 }
 
 #[test]
+fn codex_tracks_new_turns_and_completion_while_windows_keeps_the_original_mtime() {
+    use std::io::Write;
+    use super::super::sessions::parse_timestamp_ms;
+
+    let dir = std::env::temp_dir().join(format!("fuyu-codex-fixed-mtime-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("rollout.jsonl");
+    let mut file = File::create(&path).unwrap();
+    let first = r#"{"type":"session_meta","payload":{"id":"test-thread","originator":"Codex Desktop"}}"#;
+    writeln!(file, "{first}").unwrap();
+    let modified = session_files::modified_ms(&path, None).unwrap();
+    let stamp = file.metadata().unwrap().modified().unwrap();
+    let mut cache = SessionCache::new();
+    let mut append = |at: &str, event: &str| {
+        writeln!(file, r#"{{"timestamp":"{at}","type":"event_msg","payload":{{"type":"{event}"}}}}"#).unwrap();
+        file.set_modified(stamp).unwrap();
+        let now = parse_timestamp_ms(at).unwrap() + 3_000;
+        cache.summary("codex", &path, modified, None, now).unwrap()
+    };
+    let start = "2099-01-01T01:01:00Z";
+    let finish = "2099-01-01T01:02:00Z";
+    assert_eq!(append(start, "task_started").1, TurnState::Working);
+    let (completed, state) = append(finish, "task_complete");
+    assert_eq!(state, TurnState::Done);
+    assert_eq!(completed.updated_at, parse_timestamp_ms(finish).unwrap());
+    assert_eq!(append("2099-01-01T01:03:00Z", "task_started").1, TurnState::Working);
+    assert_eq!(append("2099-01-01T01:04:00Z", "turn_aborted").1, TurnState::Done);
+    drop(file);
+    fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn codex_tool_progress_stays_active_after_the_start_leaves_the_tail() {
+    let activity = r#"{"type":"response_item","payload":{"type":"custom_tool_call_output"}}"#;
+    let complete = r#"{"type":"event_msg","payload":{"type":"task_complete"}}"#;
+    assert_eq!(parse_codex_tail(activity).state, TurnState::Working);
+    assert_eq!(parse_codex_tail(&format!("{activity}\n{complete}")).state, TurnState::Done);
+}
+
+#[test]
+fn multiple_codex_paths_use_the_latest_record_for_each_thread() {
+    let mut sessions = Vec::new();
+    let mut rows = HashMap::new();
+    for (id, time) in [("first", 1), ("other", 2), ("first", 4), ("first", 3)] {
+        let summary = summary_from("codex", id.into(), None, Some("shared title".into()), SessionTail::default(), time);
+        add_session(&mut sessions, &mut rows, summary);
+    }
+    assert_eq!(sessions.len(), 2);
+    assert!(sessions.iter().any(|s| s.session_id == "first" && s.updated_at == 4));
+    assert!(sessions.iter().any(|s| s.session_id == "other"));
+}
+
+#[test]
 fn idle_codex_exec_without_live_process_settles_completed_instead_of_stale() {
     let now = 1_770_000_000_000;
     let old = now - AGENT_RUNNING_STALE_AFTER_MS - 1_000;

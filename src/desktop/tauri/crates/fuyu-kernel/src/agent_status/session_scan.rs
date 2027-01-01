@@ -99,6 +99,7 @@ fn scan(
     let mut live_workbuddy = None;
     let mut workbuddy_running = None;
     let files = newest_files(recent_session_files(home_dir, local, now, window_ms, &threads), waiting);
+    let mut codex_rows = HashMap::new();
     let scanned: HashSet<PathBuf> = files.iter().map(|(_, path, _)| path.clone()).collect();
     let recorded = app_dir.map(recorded_sessions);
     {
@@ -141,7 +142,7 @@ fn scan(
                     _ => false,
                 });
                 settle(&mut summary, state, asked_user, compacting, now, ended == Some(false), codex_exec);
-                sessions.push(summary);
+                add_session(&mut sessions, &mut codex_rows, summary);
             }
         }
     }
@@ -183,6 +184,23 @@ fn scan(
         .unwrap_or_else(PoisonError::into_inner)
         .prune(home_dir, &scanned, &sessions, now, now - window_ms);
     sessions
+}
+
+fn add_session(
+    sessions: &mut Vec<AgentSessionSummary>,
+    codex_rows: &mut HashMap<String, usize>,
+    summary: AgentSessionSummary,
+) {
+    if summary.provider == codex::PROVIDER {
+        let row = *codex_rows.entry(summary.session_id.clone()).or_insert(sessions.len());
+        if let Some(existing) = sessions.get_mut(row) {
+            if summary.updated_at > existing.updated_at {
+                *existing = summary;
+            }
+            return;
+        }
+    }
+    sessions.push(summary);
 }
 
 fn settle(
@@ -292,12 +310,16 @@ fn newest_files(mut files: Vec<SessionFile>, waiting: &WaitingNotifications) -> 
 fn recent_session_files(home_dir: &Path, local: bool, now: i64, window_ms: i64, threads: &[Thread]) -> Vec<SessionFile> {
     let mut files = session_files::recent_session_files_for(home_dir, local, now, window_ms);
     let mut seen: HashSet<PathBuf> = files.iter().map(|(_, path, _)| path.clone()).collect();
-    for path in threads.iter().filter_map(|thread| thread.rollout.clone()) {
+    for thread in threads {
+        let Some(path) = thread.rollout.clone() else { continue };
         if !seen.insert(path.clone()) {
             continue;
         }
-        if let Some(modified) = session_files::modified_ms(&path, None).filter(|modified| now - modified <= window_ms) {
-            files.push(("codex", path, modified));
+        if let Some(modified) = session_files::modified_ms(&path, None) {
+            let updated = modified.max(thread.updated_at.min(now));
+            if now - updated <= window_ms {
+                files.push(("codex", path, updated));
+            }
         }
     }
     files
@@ -351,7 +373,9 @@ impl SessionCache {
     ) -> Option<(AgentSessionSummary, TurnState)> {
         let sessions = self.sessions.get_or_insert_with(HashMap::new);
         let settled = sessions.get(path).filter(|cached| {
-            cached.summary.updated_at == modified && cached.read_at_ms - modified >= SETTLED_BEFORE_READ_MS
+            provider != codex::PROVIDER
+                && cached.summary.updated_at == modified
+                && cached.read_at_ms - modified >= SETTLED_BEFORE_READ_MS
         });
         let metadata = if settled.is_some() { None } else { Some(fs::metadata(path).ok()?) };
         let stamp = metadata.as_ref().map(|metadata| (metadata.len(), metadata.modified().ok()));
@@ -447,7 +471,8 @@ impl SessionCache {
             .or(inherited_turn_start)
             .or(wider_turn_start)
             .or(fallback_turn_start);
-        let mut summary = summary_from(provider, session_id, cwd, title, parsed, modified);
+        let updated_at = parsed.latest_record_at.map_or(modified, |time| modified.max(time.min(now)));
+        let mut summary = summary_from(provider, session_id, cwd, title, parsed, updated_at);
         summary.title_source = title_source;
         summary.turn_started_at = turn_started_at;
         summary.last_prompt = summary.last_prompt.take().or(known_prompt);
